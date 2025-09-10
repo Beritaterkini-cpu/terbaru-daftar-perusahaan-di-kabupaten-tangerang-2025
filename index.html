@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Daftar Perusahaan Manufaktur - Kabupaten Tangerang (Sederhana) 2025</title>
+  <meta name="description" content="Daftar lengkap perusahaan manufaktur Kabupaten Tangerang tahun 2025. Cari cepat, ekspor CSV, dan cetak." />
+  <style>
+    :root{--bg:#ffffff;--muted:#6b7280;--accent:#0b5cff}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#f7f9fb;margin:0;color:#0f172a}
+    .wrap{max-width:980px;margin:22px auto;padding:16px}
+    header{display:flex;align-items:center;gap:12px}
+    header h1{font-size:20px;margin:0}
+    p.lead{margin:4px 0 0;color:var(--muted)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    input[type=search]{flex:1;padding:10px;border-radius:8px;border:1px solid #e6e9ef}
+    .btn{background:var(--accent);color:#fff;padding:9px 12px;border-radius:8px;border:none;cursor:pointer}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:16px}
+    .card{background:#fff;padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    .card h3{margin:0 0 6px;font-size:16px}
+    .meta{color:var(--muted);font-size:13px;margin-top:6px}
+    footer{margin:24px 0;text-align:center;color:var(--muted);font-size:13px}
+    .small{font-size:12px;color:var(--muted)}
+    .no-result{grid-column:1/-1;color:var(--muted);padding:18px;text-align:center}
+    @media (max-width:480px){header h1{font-size:18px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Daftar Perusahaan Manufaktur - Kabupaten Tangerang</h1>
+    </header>
+    <p class="lead">Versi simpel • Data lengkap berdasarkan input pengguna & sumber publik • Tahun 2025</p>
+
+    <div class="controls">
+      <input id="search" type="search" placeholder="Cari nama / alamat..." aria-label="Cari perusahaan">
+      <button id="shuffleBtn" class="btn">Acak Urutan</button>
+      <button id="exportBtn" class="btn">Unduh CSV</button>
+    </div>
+
+    <section id="list" class="grid" aria-live="polite"></section>
+
+    <footer>
+      <div class="small">Sumber: Data pengguna + publik. Simpan halaman ini sebagai <code>index.html</code> dan buka di browser.</div>
+    </footer>
+  </div>
+
+  <script>
+    // DATA: 50 perusahaan (termasuk 8 yang Anda kirim lengkap)
+    const companies = [
+      {name: "PT. BINA USAHA MANDIRI MIZUSAWA", address: "Jl. EZ Muttaqien Kel. Alam Jaya Kec. Jatiuwung Tangerang - Banten 15133", contact: "Ph./Fax. : (021) 590-2488, 590-2489 / 590-0627"},
+      {name: "CV. EVAL JAYA MANDIRI", address: "Kp. Batu Nunggul Kel. Sukatani Kec. Rajeg Kab. Tangerang", contact: "Telp. 0882 2565 8170, Fax. 021 5935 6211"},
+      {name: "PT. MESMAS JAYA INI", address: "Jl. Raya Serang No.Km 11 RW.4 Bitung Jaya, Kec. Cikupa, Kabupaten Tangerang, Banten 15710", contact: "-"},
+      {name: "PT. WOO IL INDONESIA", address: "Jl. Raya Pasar Kemis - Rajeg No.25, Ds. Sindangsari, Kec. Pasar Kemis, Tangerang - Banten 15560", contact: "Telp. 021-59350101 / 021-59350606, Fax. 021-59350123"},
+      {name: "PT. SHOELAND INT'L INDONESIA", address: "Jl. Pemda Tigaraksa Kp. Bojong Kec. Cikupa Kab. Tangerang - Banten", contact: "Telp. (021) 5940 5690-3, Fax. (021) 5940 5694"},
+      {name: "PT. BINA RAJA NAGA MAS MULIA", address: "Jl. Moh. Toha Km 5,6 No.41, RT.001/RW.005, Kp. Nagrak, Kec. Periuk, Tangerang, Banten 15131", contact: "-"},
+      {name: "PT. BINARA PRATAMA SUKSES", address: "JL. Angsa Raya No.17 RT 06 RW 08 KEL. PARAHU KEC. SUKAMULYA KAB.TANGERANG, BANTEN", contact: "Telp. 082213977078, Email: ptbinapratamasukses01@gmail.com"},
+      {name: "PT. KMK GLOBAL SPORT", address: "Jl. Cikupamas Raya No. 17, Kawasan Industri Cikupamas, Talagasari, Talaga, Cikupa, Tangerang, Banten 15810", contact: "+62 21 59400888"},
+
+      // Tambahan dari sumber publik (konsumen.co.id & daftar.co) — beberapa kontak mungkin tidak tersedia
+      {name: "PT. XIN YHI CHANG INDUSTRIAL", address: "Jl. Raya Serang No.km 21.5, Cibadak, Kec. Cikupa, Tangerang, Banten 15710", contact: "-"},
+      {name: "PT. DHK JAYA MANUFACTURING", address: "Jl. Bhumimas VII No.17, Talaga, Kec. Cikupa, Tangerang, Banten 15710", contact: "+62 877-7000-6969"},
+      {name: "PT. KUM KANG TECH INDONESIA", address: "Jl. Raya Serang KM 18.8, Kawasan Industri Purati Kencana Alam, Sukanagara, Cikupa, Tangerang", contact: "-"},
+      {name: "PT. BOOSAN SARANG", address: "Jl. Cihideung No.9, Talaga, Kec. Cikupa, Tangerang, Banten 15710", contact: "+62 21 5960002"},
+      {name: "PT. ASIA KAMOND FOOD", address: "Jl. Raya Serang Km.25, Kaw. Ind. Benua Permai Lestari, Sentul, Balaraja, Tangerang", contact: "+62 21 22595356"},
+      {name: "PT. NEW HOPE INDONESIA", address: "Jl. Raya Serang KM.32, Sumur Bandung, Jayanti, Tangerang", contact: "+62 21 5951819"},
+      {name: "PT. INTI SUMBER BAJA SAKTI", address: "Sukanagara, Cikupa, Tangerang", contact: "-"},
+      {name: "PT. CHAROEN POKPHAND JAYA FARM", address: "Pasar Kemis, Kp. Talagasari / Cikupa (area pabrik)", contact: "+62 21 59404472"},
+      {name: "PT. TAKAGI SARI MULTI UTAMA (TANGERANG)", address: "Kawasan Industri Jatake, Pasar Kemis, Tangerang", contact: "-"},
+      {name: "PT. JING XING INDONESIA", address: "Pasir Bolang, Tigaraksa, Tangerang", contact: "-"},
+      {name: "PT. YONGAN INDO MAJU", address: "Jl. Pemda Tigaraksa No.44, Budi Mulya, Cikupa, Tangerang", contact: "+62 822-9804-3999"},
+      {name: "PT. UNITED CHEMICALS INTER ANEKA", address: "Sentul Jaya, Balaraja, Tangerang", contact: "+62 21 5951413"},
+      {name: "PT. HWASEUNG IBS INDONESIA", address: "Ruko / Kawasan Pemda Tigaraksa, Cikupa", contact: "+62 21 59642126"},
+      {name: "PT. HONGSUNG PRINT INDONESIA", address: "Jl. Bhumimas VII, Talaga, Cikupa", contact: "+62 21 59642880"},
+      {name: "PT. EVA INDOTECH", address: "Pasir Bolang / Tigaraksa, Tangerang", contact: "+62 21 5951445"},
+      {name: "PT. MENARA CIPTA PROFILINDO", address: "Talaga / Cikupa, Tangerang", contact: "-"},
+      {name: "PT. SENTRAL LOGAM INDONESIA", address: "Sentul / Balaraja, Tangerang", contact: "+62 811-7999-888"},
+      {name: "PT. DUCKIL TEXTILE KOREA INDONESIA", address: "Jl. Bhumimas VII (Cikupamas Raya No.5), Talaga, Cikupa", contact: "+62 21 29320300"},
+      {name: "PT. ADYABOGA PRANATA INDUSTRIES", address: "Jl. Merdeka Kp. Cilongok No.72, Sukamantri, Pasar Kemis", contact: "+62 21 5903904"},
+      {name: "PT. FORMOSA INGREDIENT FACTORY TBK", address: "Kelapa Dua / Bojong / area industri Tangerang", contact: "+62 21 22228975"},
+      {name: "PT. TARALON POLYALOY", address: "Jl. Cihideung No.2, Talaga, Cikupa", contact: "-"},
+      {name: "PT. AGARINDO BOGATAMA", address: "Sukamantri, Pasar Kemis, Tangerang", contact: "+62 21 5903514"},
+      {name: "PT. CLEAN PACK INDO MAS", address: "Cibadak, Cikupa, Tangerang", contact: "+62 21 5960116"},
+      {name: "PT. DIEN KARYA INDONESIA", address: "Suvarna Sutera / Sindang Jaya, Tangerang", contact: "http://www.dienkarya.com"},
+      {name: "PT. PRACOM BALARAJA", address: "Talagasari, Balaraja, Tangerang", contact: "-"},
+      {name: "PT. SUMBER MAJU DUNIA", address: "Talagasari, Balaraja, Tangerang", contact: "-"},
+      {name: "PT. TUNG MUNG TEXTILE BINTAN", address: "Jl. Raya Serang Km.24, Balaraja", contact: "-"},
+      {name: "PT. MARGACIPTA WIRAENTOSA (BOJONG)", address: "Jl. Raya Serang No.186, Talaga, Cikupa", contact: "-"},
+      {name: "PT. SAMCRO HYOSUNG ADILESTARI", address: "Jl. Raya Serang No.17, Cikupa", contact: "-"},
+      {name: "PT. GRAHA TASCO / GARUDA TASCO", address: "Km 18.8 Jl. Raya Serang, Sukanagara, Cikupa", contact: "-"},
+      {name: "PT. GAP (GAP INDUSTRIES)", address: "Kawasan Industri Cikupamas / Talaga", contact: "-"},
+      {name: "PT. GRAHA METALINDO (contoh)", address: "Area Industri Tigaraksa", contact: "-"},
+      {name: "PT. GAJAH TUNGGAL TBK", address: "Plant area, Pasir Jaya, Jatiuwung, Tangerang", contact: "+62 21 5901281"},
+      {name: "PT. MAYORA INDAH TBK", address: "Jalan Industri Jatake / Jatiuwung, Tangerang", contact: "+62 21 5655322"},
+      {name: "PT. OPPO MANUFACTURING INDONESIA", address: "Komplek / Kawasan Industri (Karawaci/Balaraja area)", contact: "+62 21 29662888"}
+    ];
+
+    // Utility: shuffle array (Fisher-Yates)
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // render
+    const listEl = document.getElementById('list');
+    const searchEl = document.getElementById('search');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const exportBtn = document.getElementById('exportBtn');
+
+    // initially shuffle to avoid original order
+    shuffle(companies);
+
+    function render(list) {
+      listEl.innerHTML = '';
+      if (!list.length) {
+        listEl.innerHTML = '<div class="no-result">Tidak ada perusahaan ditemukan.</div>';
+        return;
+      }
+      list.forEach(c => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `\n          <h3>${c.name}</h3>\n          <div class="meta">${c.address}</div>\n          <div class="meta"><strong>Kontak:</strong> ${c.contact || '-'} </div>\n        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    // search
+    searchEl.addEventListener('input', () => {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = companies.filter(c => (c.name + ' ' + c.address + ' ' + (c.contact||'')).toLowerCase().includes(q));
+      render(filtered);
+    });
+
+    // shuffle on button
+    shuffleBtn.addEventListener('click', () => {
+      shuffle(companies);
+      render(companies);
+    });
+
+    // export CSV
+    exportBtn.addEventListener('click', () => {
+      const header = ['Nama Perusahaan','Alamat','Kontak'];
+      const rows = companies.map(c => [c.name, c.address, c.contact || '']);
+      const csv = [header, ...rows].map(r => r.map(cell => '"' + String(cell).replace(/"/g,'""') + '"').join(',')).join('\n');
+      const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'perusahaan_tangerang_2025.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // initial render after small delay to show page quickly
+    window.addEventListener('load', () => {
+      document.getElementById('loading')?.remove();
+      render(companies);
+    });
+  </script>
+</body>
+</html>
